@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Snow Rider 3D — MOD Edition</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system,'Segoe UI',sans-serif; }
+  body { background:#0b1220; color:#eaf2ff; overflow:hidden; }
+  #menu { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+          justify-content:center; gap:18px; background:linear-gradient(#0b1220,#16233f); z-index:5; }
+  #menu h1 { font-size:34px; letter-spacing:1px; }
+  #menu h1 em { color:#7fd4ff; font-style:normal; }
+  .sleds { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; max-width:640px; }
+  .sled { width:150px; padding:12px; border:2px solid #2c4a77; border-radius:12px; background:#101c33;
+          cursor:pointer; text-align:center; transition:.15s; }
+  .sled:hover { transform:scale(1.04); }
+  .sled.sel { border-color:#7fd4ff; background:#17365c; }
+  .sled svg { display:block; margin:0 auto 8px; }
+  .sled b { font-size:13px; } .sled small { display:block; color:#9db8dd; font-size:11px; margin-top:4px; }
+  #play { margin-top:6px; padding:14px 44px; font-size:18px; font-weight:700; color:#06121f;
+          background:#7fd4ff; border:none; border-radius:10px; cursor:pointer; }
+  #play:hover { background:#a8e4ff; }
+  .keys { color:#9db8dd; font-size:12px; line-height:1.7; text-align:center; }
+  .keys kbd { background:#1e3050; padding:2px 6px; border-radius:4px; }
+  #hud { position:absolute; top:10px; left:12px; z-index:4; font-size:13px; color:#dff0ff;
+         text-shadow:0 1px 3px #000; pointer-events:none; white-space:pre; }
+  #msg { position:absolute; top:38%; width:100%; text-align:center; z-index:4;
+         font-size:30px; font-weight:800; color:#fff; text-shadow:0 2px 8px #000; display:none; }
+  #again { position:absolute; top:50%; left:50%; transform:translateX(-50%); z-index:4; display:none;
+           padding:12px 34px; font-size:16px; font-weight:700; background:#7fd4ff; color:#06121f;
+           border:none; border-radius:9px; cursor:pointer; }
+  canvas { display:block; }
+</style>
+</head>
+<body>
+<div id="menu">
+  <h1>Snow Rider 3D <em>MOD</em></h1>
+  <div class="sleds" id="sleds"></div>
+  <button id="play">Build &amp; Ride</button>
+  <div class="keys">
+    <kbd>←</kbd><kbd>→</kbd> steer &nbsp;·&nbsp; <kbd>↑</kbd>/<kbd>↓</kbd> fly up / down
+    &nbsp;·&nbsp; <kbd>W</kbd> faster &nbsp;·&nbsp; <kbd>S</kbd> slower<br>
+    Fly over obstacles — but the sky gets thin air and drags you back down.<br>
+    <b>MOD:</b> build your own sled below, each rides differently.
+  </div>
+</div>
+<div id="hud"></div>
+<div id="msg"></div>
+<button id="again">Ride again</button>
+<canvas id="c"></canvas>
+<script>
+const sleds = [
+  {name:'Classic Toboggan', color:'#c23b2e', w:46, h:20, speed:1.0, turn:1.0, fly:1.0, desc:'The standard. Steady.'},
+  {name:'Rocket Racer',     color:'#ff8c1a', w:34, h:16, speed:1.35, turn:1.2, fly:0.8, desc:'Fast, twitchy, weak flyer.'},
+  {name:'Sky Glider',       color:'#3fb0ff', w:60, h:14, speed:0.9, turn:0.9, fly:1.6, desc:'Built for flying.'},
+  {name:'Tank Plough',      color:'#8a8f9a', w:56, h:24, speed:0.8, turn:0.7, fly:0.6, desc:'Slow, heavy, smashes small rocks.'},
+  {name:'Pine Custom',      color:'#37b06a', w:44, h:18, speed:1.1, turn:1.1, fly:1.1, desc:'Your own all-rounder.'},
+];
+let sel = 0, colors = ['#c23b2e','#ff8c1a','#ffd21a','#37b06a','#3fb0ff','#9b59d0','#ff5fa2','#8a8f9a'];
+
+const sledsEl = document.getElementById('sleds');
+sleds.forEach((s,i)=>{
+  const d=document.createElement('div'); d.className='sled'+(i===0?' sel':'');
+  d.innerHTML=`<svg width="120" height="40" viewBox="0 0 120 40">
+    <rect x="${60-s.w/2}" y="14" width="${s.w}" height="${s.h}" rx="${s.h/2}" fill="${s.color}"/>
+    <rect x="18" y="30" width="84" height="5" rx="2" fill="#222"/></svg>
+    <b>${s.name}</b><small>${s.desc}</small>`;
+  d.onclick=()=>{sel=i;[...document.querySelectorAll('.sled')].forEach((e,j)=>e.classList.toggle('sel',j===i));};
+  sledsEl.appendChild(d);
+});
+// colour picker for custom sled
+const cp=document.createElement('div'); cp.className='sleds';
+colors.forEach(c=>{const b=document.createElement('button');b.textContent='';
+  b.style.cssText=`width:26px;height:26px;border-radius:50%;border:2px solid #2c4a77;background:${c};cursor:pointer;`;
+  b.onclick=()=>{sleds[4].color=c; document.querySelectorAll('.sled')[4].querySelector('rect').setAttribute('fill',c); sel=4;
+    [...document.querySelectorAll('.sled')].forEach((e,j)=>e.classList.toggle('sel',j===4));};
+  cp.appendChild(b);});
+sledsEl.appendChild(cp);
+
+const c=document.getElementById('c'), x=c.getContext('2d');
+const hud=document.getElementById('hud'), msg=document.getElementById('msg'), again=document.getElementById('again');
+let W,H; function rs(){W=c.width=innerWidth;H=c.height=innerHeight;} addEventListener('resize',rs); rs();
+
+let run=false, alt=0, spd=1, px=0, dist=0, dead=false, obs=[], t=0;
+const keys={};
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+
+document.getElementById('play').onclick=()=>{
+  document.getElementById('menu').style.display='none';
+  run=true; dead=false; alt=0; spd=1; px=0; dist=0; obs=[]; t=0;
+};
+again.onclick=()=>{again.style.display='none';msg.style.display='none';run=true;dead=false;alt=0;spd=1;px=0;dist=0;obs=[];t=0;};
+
+function frame(){
+  if(run){
+    const s=sleds[sel];
+    if(keys['arrowleft']) px-=0.012*s.turn;
+    if(keys['arrowright']) px+=0.012*s.turn;
+    px=Math.max(-1,Math.min(1,px));
+    if(keys['arrowup']) alt+=0.02*s.fly;
+    if(keys['arrowdown']) alt-=0.02*s.fly;
+    if(keys['w']) spd=Math.min(3,spd+0.015);
+    if(keys['s']) spd=Math.max(0.4,spd-0.015);
+    alt=Math.max(0,alt-0.004);           // thin air pulls you down
+    dist+=spd;
+    // spawn obstacles
+    if(Math.random()<0.035*spd) obs.push({z:1, x:(Math.random()*2-1), type:Math.random()<0.6?'tree':'rock'});
+    // move + collision
+    for(let i=obs.length-1;i>=0;i--){
+      obs[i].z-=0.008*spd;
+      if(obs[i].z<0.06 && obs[i].z>0){
+        if(alt<0.25 && Math.abs(obs[i].x-px)<0.09){
+          if(!(sel===3 && obs[i].type==='rock')){ // Tank ploughs rocks
+            dead=true; run=false;
+            msg.textContent='CRASHED — '+(dist|0)+'m';
+            msg.style.display='block'; again.style.display='block';
+          } else obs.splice(i,1);
+        }
+      }
+      if(obs[i].z<=0) obs.splice(i,1);
+    }
+    hud.textContent=`Sled: ${s.name}\nDistance: ${dist|0}m\nSpeed: ${spd.toFixed(1)}x\nAltitude: ${alt>0.02?Math.round(alt*100)+'cm (FLYING)':'ground'}`;
+  }
+  // draw
+  const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,alt>0.05?'#1a2b4a':'#79b8e6'); g.addColorStop(.45,'#dff1ff'); g.addColorStop(1,'#ffffff');
+  x.fillStyle=g; x.fillRect(0,0,W,H);
+  const hy=H*0.42;
+  // trees background
+  for(let i=0;i<40;i++){const tx=(i*97%W), ty=hy-14-(i*53%60);
+    x.fillStyle='#1c5636'; x.beginPath(); x.moveTo(tx,ty); x.lineTo(tx-12,ty+34); x.lineTo(tx+12,ty+34); x.fill();}
+  // track lines
+  x.strokeStyle='rgba(120,160,200,.35)'; x.lineWidth=2;
+  for(let i=-4;i<=4;i++){x.beginPath();x.moveTo(W/2+i*30,hy);x.lineTo(W/2+i*W/7,H);x.stroke();}
+  // obstacles (scale with z)
+  obs.forEach(o=>{
+    const sc=1-o.z, oy=hy+(H-hy)*sc*sc, ox=W/2+o.x*(W/6)*sc;
+    const sz=(o.type==='tree'?46:30)*sc+4;
+    if(o.type==='tree'){x.fillStyle='#1c5636';x.beginPath();x.moveTo(ox,oy-sz);x.lineTo(ox-sz/1.6,oy);x.lineTo(ox+sz/1.6,oy);x.fill();
+      x.fillStyle='#5a3a22';x.fillRect(ox-3,oy,6,8*sc+2);}
+    else{x.fillStyle='#6d7480';x.beginPath();x.ellipse(ox,oy,sz/2,sz/3,0,0,7);x.fill();}
+  });
+  // sled
+  const s=sleds[sel], sy=H*0.82-alt*120, sx=W/2+px*(W/5);
+  x.save(); x.translate(sx,sy);
+  x.fillStyle='#222'; x.fillRect(-s.w/2-8,s.h/2,s.w+16,6);
+  x.fillStyle=s.color; x.beginPath(); x.roundRect(-s.w/2,-s.h/2,s.w,s.h,s.h/2); x.fill();
+  x.fillStyle='rgba(255,255,255,.5)'; x.fillRect(-s.w/2+6,-s.h/2+3,s.w-12,3);
+  if(alt>0.05){x.fillStyle='rgba(127,212,255,.7)';x.beginPath();x.moveTo(-s.w/2,-6);x.lineTo(-s.w/2-24,-14);x.lineTo(-s.w/2-24,4);x.fill();
+    x.beginPath();x.moveTo(s.w/2,-6);x.lineTo(s.w/2+24,-14);x.lineTo(s.w/2+24,4);x.fill();}
+  x.restore();
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body>
+</html>
