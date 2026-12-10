@@ -1,241 +1,301 @@
 <!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<title>Snow Rider 3D — MOD Edition</title>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Snow Rider 3D</title>
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system,'Segoe UI',sans-serif; }
-  body { background:#0b1220; color:#eaf2ff; overflow:hidden; }
-  #menu { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
-          justify-content:center; gap:18px; background:linear-gradient(#0b1220,#16233f); z-index:5; }
-  #menu h1 { font-size:34px; letter-spacing:1px; }
-  #menu h1 em { color:#7fd4ff; font-style:normal; }
-  .sleds { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; max-width:640px; }
-  .sled { width:150px; padding:12px; border:2px solid #2c4a77; border-radius:12px; background:#101c33;
-          cursor:pointer; text-align:center; transition:.15s; }
-  .sled:hover { transform:scale(1.04); }
-  .sled.sel { border-color:#7fd4ff; background:#17365c; }
-  .sled svg { display:block; margin:0 auto 8px; }
-  .sled b { font-size:13px; } .sled small { display:block; color:#9db8dd; font-size:11px; margin-top:4px; }
-  #play { margin-top:6px; padding:14px 44px; font-size:18px; font-weight:700; color:#06121f;
-          background:#7fd4ff; border:none; border-radius:10px; cursor:pointer; }
-  #play:hover { background:#a8e4ff; }
-  .keys { color:#9db8dd; font-size:12px; line-height:1.7; text-align:center; }
-  .keys kbd { background:#1e3050; padding:2px 6px; border-radius:4px; }
-  #hud { position:absolute; top:10px; left:12px; z-index:4; font-size:13px; color:#dff0ff;
-         text-shadow:0 1px 3px #000; pointer-events:none; white-space:pre; }
-  #msg { position:absolute; top:38%; width:100%; text-align:center; z-index:4;
-         font-size:30px; font-weight:800; color:#fff; text-shadow:0 2px 8px #000; display:none; }
-  #again { position:absolute; top:50%; left:50%; transform:translateX(-50%); z-index:4; display:none;
-           padding:12px 34px; font-size:16px; font-weight:700; background:#7fd4ff; color:#06121f;
-           border:none; border-radius:9px; cursor:pointer; }
-  canvas { display:block; }
-  #quests { width:min(560px,92vw); background:#101c33; border:2px solid #2c4a77; border-radius:12px; padding:10px 14px; }
-  #quests h3 { font-size:14px; color:#7fd4ff; margin-bottom:6px; display:flex; justify-content:space-between; }
-  .q { display:flex; align-items:center; gap:10px; font-size:13px; margin:6px 0; }
-  .q .bar { flex:1; height:8px; background:#1e3050; border-radius:4px; overflow:hidden; }
-  .q .bar i { display:block; height:100%; background:#7fd4ff; }
-  .q.done .bar i { background:#37b06a; } .q small { color:#ffd21a; white-space:nowrap; }
-  #gifts { position:absolute; top:10px; right:14px; z-index:6; font-size:18px; font-weight:800; text-shadow:0 1px 3px #000; }
-  #revive { position:absolute; top:calc(50% + 56px); left:50%; transform:translateX(-50%); z-index:4; display:none;
-           padding:12px 30px; font-size:16px; font-weight:700; background:#ffd21a; color:#3a2a00; border:none; border-radius:9px; cursor:pointer; }
-  #revive:disabled { opacity:.45; cursor:default; }
-  #menuBtn { position:absolute; top:calc(50% + 112px); left:50%; transform:translateX(-50%); z-index:4; display:none;
-           padding:8px 22px; font-size:14px; background:#1e3050; color:#dff0ff; border:none; border-radius:8px; cursor:pointer; }
-  #toast { position:absolute; top:70px; left:50%; transform:translateX(-50%); z-index:7; background:#37b06a; color:#fff;
-           padding:10px 18px; border-radius:10px; font-weight:700; display:none; box-shadow:0 4px 14px #0008; }
-
-</style>
-</head>
-<body>
-<div id="menu">
-  <h1>Snow Rider 3D <em>MOD</em></h1>
-  <div class="sleds" id="sleds"></div>
-  <div id="quests"></div>
-  <button id="play">Build &amp; Ride</button>
-  <div class="keys">
-    <kbd>←</kbd><kbd>→</kbd> steer &nbsp;·&nbsp; <kbd>↑</kbd>/<kbd>↓</kbd> fly up / down
-    &nbsp;·&nbsp; <kbd>W</kbd> faster &nbsp;·&nbsp; <kbd>S</kbd> slower<br>
-    Fly over obstacles — but the sky gets thin air and drags you back down.<br>
-    <b>MOD:</b> build your own sled below, each rides differently.<br>Collect 🎁 gifts to finish quests. Crashed? Revive for 20 🎁.
-  </div>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#bfe3ff;font-family:'Trebuchet MS','Arial Rounded MT Bold',Arial,sans-serif;color:#fff}
+canvas{display:block}
+.ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:10}
+.ov.on{display:flex}
+#menu{background:linear-gradient(rgba(255,255,255,0),rgba(20,60,120,.18))}
+.title{font-size:min(12vw,88px);font-weight:900;letter-spacing:2px;color:#fff;text-shadow:0 4px 0 #2a78c8,0 8px 0 #1c4f8a,0 12px 18px rgba(0,0,0,.35);line-height:.95;text-align:center;transform:rotate(-3deg);margin-bottom:26px}
+.title small{display:block;font-size:.62em;color:#ffdf3a;text-shadow:0 4px 0 #d0581c,0 8px 0 #8a3a10,0 10px 14px rgba(0,0,0,.35)}
+.btn{margin:7px;padding:13px 0;width:min(72vw,280px);font-size:24px;font-weight:900;font-family:inherit;color:#fff;border:none;border-radius:16px;cursor:pointer;background:linear-gradient(#5fd35a,#2e9e33);box-shadow:0 6px 0 #1d6e22,0 10px 18px rgba(0,0,0,.3);text-shadow:0 2px 0 rgba(0,0,0,.3);transition:transform .08s}
+.btn:hover{transform:translateY(-2px) scale(1.03)}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #1d6e22}
+.btn.b{background:linear-gradient(#4fb6ff,#2378d6);box-shadow:0 6px 0 #164f91,0 10px 18px rgba(0,0,0,.3)}
+.btn.y{background:linear-gradient(#ffd84a,#f0a012);box-shadow:0 6px 0 #a86a08,0 10px 18px rgba(0,0,0,.3)}
+.btn.r{background:linear-gradient(#ff7a6a,#d6342a);box-shadow:0 6px 0 #8c1d16,0 10px 18px rgba(0,0,0,.3)}
+.btn.s{width:auto;padding:8px 16px;font-size:16px;border-radius:11px;margin:3px}
+.btn:disabled{filter:grayscale(.85);opacity:.6;cursor:default;transform:none}
+.panel{background:rgba(255,255,255,.95);color:#1b3d66;border-radius:22px;padding:20px 24px;box-shadow:0 10px 0 #9cc6ee,0 16px 30px rgba(0,0,0,.3);max-width:94vw;max-height:90vh;overflow:auto;text-align:center}
+.panel h2{font-size:34px;color:#2378d6;margin-bottom:8px;text-shadow:0 2px 0 #cfe6ff}
+.big{font-size:52px;font-weight:900;color:#ff8a1a;text-shadow:0 3px 0 #c8590c}
+.row{display:flex;justify-content:center;gap:22px;margin:8px 0 12px;font-size:18px;font-weight:700}
+#hud{position:absolute;inset:0;pointer-events:none;z-index:5;display:none}
+#score{position:absolute;top:12px;width:100%;text-align:center;font-size:56px;font-weight:900;text-shadow:0 3px 0 #2a78c8,0 6px 10px rgba(0,0,0,.3)}
+#bestH{position:absolute;top:76px;width:100%;text-align:center;font-size:16px;font-weight:700;text-shadow:0 2px 3px rgba(0,0,0,.4)}
+.gc{position:absolute;top:16px;right:20px;font-size:30px;font-weight:900;display:flex;align-items:center;gap:8px;text-shadow:0 3px 0 #2a78c8,0 5px 8px rgba(0,0,0,.3);z-index:11}
+.gi{display:inline-block;width:28px;height:26px;background:#e8343a;border-radius:4px;position:relative;box-shadow:0 3px 0 #9c1c22;vertical-align:middle}
+.gi:before{content:'';position:absolute;left:11px;top:0;width:6px;height:100%;background:#ffd23a}
+.gi:after{content:'';position:absolute;left:0;top:9px;width:100%;height:6px;background:#ffd23a}
+#pauseB{position:absolute;top:14px;left:16px;pointer-events:auto;width:48px;height:48px;border-radius:12px;border:none;background:rgba(255,255,255,.88);color:#2378d6;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #9cc6ee}
+#inv{position:absolute;top:100px;width:100%;text-align:center;font-size:18px;font-weight:900;color:#ffdf3a;text-shadow:0 2px 3px #000;display:none}
+#toast{position:absolute;top:110px;left:50%;transform:translateX(-50%);z-index:20;background:#37b06a;color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;display:none;box-shadow:0 5px 0 #23774a}
+#snd{position:absolute;bottom:16px;left:16px;z-index:12;width:48px;height:48px;border-radius:12px;border:none;background:rgba(255,255,255,.88);font-size:22px;cursor:pointer;box-shadow:0 4px 0 #9cc6ee}
+#modB{position:absolute;bottom:16px;right:16px;z-index:12;padding:10px 14px;border-radius:12px;border:none;background:rgba(255,255,255,.88);color:#2378d6;font:800 14px inherit;font-family:inherit;cursor:pointer;box-shadow:0 4px 0 #9cc6ee}
+.help{margin-top:14px;font-size:15px;font-weight:700;text-shadow:0 2px 3px rgba(0,0,0,.5);text-align:center;line-height:1.6}
+.help kbd{background:rgba(255,255,255,.9);color:#2378d6;padding:1px 7px;border-radius:5px;box-shadow:0 2px 0 #9cc6ee}
+.sleds{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;width:min(720px,88vw);margin:6px 0 12px}
+.sl{background:#eaf4ff;border:3px solid #cfe3f8;border-radius:16px;padding:10px 8px;font-weight:800;font-size:15px}
+.sl.sel{border-color:#37b06a;background:#e6fbea}
+.sl svg{display:block;margin:0 auto 4px}
+.dots{display:flex;gap:5px;justify-content:center;margin:6px 0 2px;flex-wrap:wrap}
+.dots i{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 2px #9cc6ee;cursor:pointer}
+.q{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;margin:8px 0;text-align:left;width:min(560px,86vw)}
+.q .bar{flex:1;height:12px;background:#d6e8fa;border-radius:6px;overflow:hidden;min-width:80px}
+.q .bar i{display:block;height:100%;background:linear-gradient(#5fc0ff,#2378d6)}
+.q.done .bar i{background:linear-gradient(#6be06a,#2e9e33)}
+.q small{color:#e08a00;white-space:nowrap;font-weight:900}
+#touch{position:absolute;inset:0;z-index:4;display:none}
+</style></head><body>
+<div id="hud"><div id="score">0</div><div id="bestH"></div><div id="inv">REVIVED!</div><button id="pauseB">II</button></div>
+<div class="gc" id="gc"><span class="gi"></span><span id="gn">0</span></div>
+<div id="touch"></div>
+<div id="menu" class="ov on">
+  <div class="title">SNOW RIDER<small>3D</small></div>
+  <button class="btn" id="bPlay">PLAY</button>
+  <button class="btn b" id="bSleds">SLEDS</button>
+  <button class="btn y" id="bQuests">QUESTS</button>
+  <div class="help"><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> steer &nbsp; <kbd>Space</kbd> jump<br>Dodge trees, snowmen and rocks · collect gifts · hit ramps!</div>
 </div>
-<div id="hud"></div>
-<div id="msg"></div>
-<button id="again">Ride again</button>
-<button id="revive"></button>
-<button id="menuBtn">Main menu</button>
-<div id="gifts"></div>
+<div id="sledsP" class="ov"><div class="panel"><h2>Sleds</h2><div class="sleds" id="sledList"></div><button class="btn b" data-back>BACK</button></div></div>
+<div id="questsP" class="ov"><div class="panel"><h2>Quests</h2><div id="qList"></div><p style="font-size:13px;margin:6px 0 10px;color:#5a7a9a">Complete quests to earn gifts. Crashed? Revive for 20 gifts.</p><button class="btn b" data-back>BACK</button></div></div>
+<div id="overP" class="ov"><div class="panel"><h2>CRASHED!</h2><div class="big" id="oScore">0</div><div class="row"><span id="oBest"></span><span id="oGifts"></span></div>
+  <button class="btn y" id="bRevive">REVIVE  ·  20 <span class="gi" style="transform:scale(.8)"></span></button><br>
+  <button class="btn" id="bAgain">PLAY AGAIN</button><br><button class="btn b" id="bMenu">MENU</button></div></div>
+<div id="pauseP" class="ov"><div class="panel"><h2>PAUSED</h2><button class="btn" id="bResume">RESUME</button><br><button class="btn b" id="bPMenu">MENU</button></div></div>
 <div id="toast"></div>
-<canvas id="c"></canvas>
+<button id="snd">♪</button><button id="modB">MOD: OFF</button>
+<script src="../games/three.min.js"></script>
 <script>
-const sleds = [
-  {name:'Classic Toboggan', color:'#c23b2e', w:46, h:20, speed:1.0, turn:1.0, fly:1.0, desc:'The standard. Steady.'},
-  {name:'Rocket Racer',     color:'#ff8c1a', w:34, h:16, speed:1.35, turn:1.2, fly:0.8, desc:'Fast, twitchy, weak flyer.'},
-  {name:'Sky Glider',       color:'#3fb0ff', w:60, h:14, speed:0.9, turn:0.9, fly:1.6, desc:'Built for flying.'},
-  {name:'Tank Plough',      color:'#8a8f9a', w:56, h:24, speed:0.8, turn:0.7, fly:0.6, desc:'Slow, heavy, smashes small rocks.'},
-  {name:'Pine Custom',      color:'#37b06a', w:44, h:18, speed:1.1, turn:1.1, fly:1.1, desc:'Your own all-rounder.'},
-];
-let sel = 0, colors = ['#c23b2e','#ff8c1a','#ffd21a','#37b06a','#3fb0ff','#9b59d0','#ff5fa2','#8a8f9a'];
-
-const sledsEl = document.getElementById('sleds');
-sleds.forEach((s,i)=>{
-  const d=document.createElement('div'); d.className='sled'+(i===0?' sel':'');
-  d.innerHTML=`<svg width="120" height="40" viewBox="0 0 120 40">
-    <rect x="${60-s.w/2}" y="14" width="${s.w}" height="${s.h}" rx="${s.h/2}" fill="${s.color}"/>
-    <rect x="18" y="30" width="84" height="5" rx="2" fill="#222"/></svg>
-    <b>${s.name}</b><small>${s.desc}</small>`;
-  d.onclick=()=>{sel=i;[...document.querySelectorAll('.sled')].forEach((e,j)=>e.classList.toggle('sel',j===i));};
-  sledsEl.appendChild(d);
-});
-// colour picker for custom sled
-const cp=document.createElement('div'); cp.className='sleds';
-colors.forEach(c=>{const b=document.createElement('button');b.textContent='';
-  b.style.cssText=`width:26px;height:26px;border-radius:50%;border:2px solid #2c4a77;background:${c};cursor:pointer;`;
-  b.onclick=()=>{sleds[4].color=c; document.querySelectorAll('.sled')[4].querySelector('rect').setAttribute('fill',c); sel=4;
-    [...document.querySelectorAll('.sled')].forEach((e,j)=>e.classList.toggle('sel',j===4));};
-  cp.appendChild(b);});
-sledsEl.appendChild(cp);
-
-const c=document.getElementById('c'), x=c.getContext('2d');
-const hud=document.getElementById('hud'), msg=document.getElementById('msg'), again=document.getElementById('again');
-let W,H; function rs(){W=c.width=innerWidth;H=c.height=innerHeight;} addEventListener('resize',rs); rs();
-
-let run=false, alt=0, spd=1, px=0, dist=0, dead=false, obs=[], t=0, inv=0;
-const keys={};
-addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-const $=id=>document.getElementById(id), revBtn=$('revive'), menuBtn=$('menuBtn'), toast=$('toast');
-let gifts=+localStorage.srGifts||0;
-let R={gifts:0,fly:0,dodged:0,top:1,revived:0};
-// quests: run = progress counted in one ride, total = adds up over rides
+const $=id=>document.getElementById(id);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const rnd=(a,b)=>a+Math.random()*(b-a),R2=n=>Math.random()*n|0;
+// ---------- save data ----------
+let gifts=+LS.get('srGifts',0)||0,best=+LS.get('srBest',0)||0,owned=LS.get('srOwned',[0]),sel=+LS.get('srSel',0)||0,custom=LS.get('srCustom','#e8343a'),muted=!!LS.get('srMute',false),MOD=!!LS.get('srMod',false);
+if(!owned.includes(sel))sel=0;
+const SLEDS=[
+ {n:'Classic',c:'#d8352c',cost:0,turn:1},
+ {n:'Wooden',c:'#a8743f',cost:15,turn:1},
+ {n:'Ice Glider',c:'#6fc8ff',cost:30,turn:1.1},
+ {n:'Candy Cane',c:'#e8343a',stripe:'#ffffff',cost:50,turn:1.05},
+ {n:'Midnight',c:'#2b2f63',stripe:'#7fd4ff',cost:75,turn:1.1},
+ {n:'Golden',c:'#e8b923',cost:120,turn:1.15},
+ {n:'Custom',c:null,cost:40,turn:1.05,custom:1}];
+const COLS=['#e8343a','#ff8c1a','#ffd21a','#37b06a','#2fc9c0','#3f8cff','#9b59d0','#ff5fa2','#222833','#ffffff'];
+const sc=i=>SLEDS[i].custom?custom:SLEDS[i].c;
+// ---------- quests ----------
 const QPOOL=[
- {id:'d500',  txt:'Ride 500m in one run',             kind:'run',  key:'dist',   goal:500,  rw:5},
- {id:'d1500', txt:'Ride 1,500m in one run',           kind:'run',  key:'dist',   goal:1500, rw:12},
- {id:'d3000', txt:'Ride 3,000m in one run',           kind:'run',  key:'dist',   goal:3000, rw:25},
- {id:'g10',   txt:'Collect 10 gifts in one run',      kind:'run',  key:'gifts',  goal:10,   rw:8},
- {id:'g25',   txt:'Collect 25 gifts in one run',      kind:'run',  key:'gifts',  goal:25,   rw:20},
- {id:'f10',   txt:'Fly for 10 seconds in one run',    kind:'run',  key:'fly',    goal:10,   rw:8},
- {id:'f30',   txt:'Fly for 30 seconds in one run',    kind:'run',  key:'fly',    goal:30,   rw:18},
- {id:'o40',   txt:'Dodge 40 trees and rocks in one run',kind:'run',key:'dodged', goal:40,   rw:10},
- {id:'s25',   txt:'Reach 2.5x speed',                 kind:'run',  key:'top',    goal:2.5,  rw:6},
- {id:'s3',    txt:'Reach max speed (3x)',             kind:'run',  key:'top',    goal:3,    rw:10},
- {id:'td10k', txt:'Ride 10,000m in total',            kind:'total',key:'dist',   goal:10000,rw:30},
- {id:'tg100', txt:'Collect 100 gifts in total',       kind:'total',key:'gifts',  goal:100,  rw:30},
- {id:'rk',    txt:'Ride 800m with the Rocket Racer',  kind:'run',  key:'dist',   goal:800,  rw:10, sled:1},
- {id:'sg',    txt:'Fly 15 seconds with the Sky Glider',kind:'run', key:'fly',    goal:15,   rw:10, sled:2},
- {id:'tp',    txt:'Ride 1,000m with the Tank Plough', kind:'run',  key:'dist',   goal:1000, rw:12, sled:3},
- {id:'rv',    txt:'Revive once',                      kind:'run',  key:'revived',goal:1,    rw:5},
-];
-let Q; try{Q=JSON.parse(localStorage.srQuests)}catch(e){} if(!Array.isArray(Q)||Q.length!==3) Q=[];
-function newQuest(){const used=Q.map(q=>q.id);const pool=QPOOL.filter(q=>!used.includes(q.id));const q=pool[Math.random()*pool.length|0];return {id:q.id,p:0,done:false};}
-while(Q.length<3) Q.push(newQuest());
-const qdef=q=>QPOOL.find(d=>d.id===q.id)||QPOOL[0];
-function saveAll(){localStorage.srGifts=gifts;localStorage.srQuests=JSON.stringify(Q);}
-function showToast(t){toast.textContent=t;toast.style.display='block';clearTimeout(showToast.h);showToast.h=setTimeout(()=>toast.style.display='none',2600);}
-function runVal(key){return key==='dist'?dist:R[key];}
-let qBase=Q.map(q=>q.p);
-function updQuests(){Q.forEach((q,i)=>{if(q.done)return;const d=qdef(q);if(d.sled!=null&&d.sled!==sel)return;
-  const v=d.kind==='total'?qBase[i]+runVal(d.key):runVal(d.key);
-  q.p=d.kind==='total'?v:Math.max(q.p,v);
-  if(q.p>=d.goal){q.done=true;gifts+=d.rw;showToast('Quest complete: '+d.txt+'  +'+d.rw+' 🎁');saveAll();}});}
-function renderQuests(){
-  $('quests').innerHTML='<h3><span>Quests</span><span>🎁 '+gifts+'</span></h3>'+Q.map((q,i)=>{const d=qdef(q);const pr=Math.min(1,q.p/d.goal);
-   return `<div class="q ${q.done?'done':''}"><span style="width:52%">${q.done?'✅ ':''}${d.txt}</span><div class="bar"><i style="width:${pr*100}%"></i></div>
-   ${q.done?`<button data-i="${i}" style="background:#37b06a;color:#fff;border:none;border-radius:6px;padding:3px 8px;cursor:pointer">New</button>`:`<small>+${d.rw} 🎁</small>`}</div>`}).join('');
-  $('quests').querySelectorAll('button').forEach(b=>b.onclick=()=>{Q[+b.dataset.i]=newQuest();saveAll();renderQuests();});
-}
-renderQuests();
-
-function startRun(){
-  $('menu').style.display='none'; again.style.display='none'; msg.style.display='none'; revBtn.style.display='none'; menuBtn.style.display='none';
-  run=true; dead=false; alt=0; spd=1; px=0; dist=0; obs=[]; t=0; inv=0; R={gifts:0,fly:0,dodged:0,top:1,revived:0};
-  Q.forEach(q=>{if(q.done)return;const d=qdef(q);if(d.kind!=='total')q.p=0;}); qBase=Q.map(q=>q.p);
-}
-function endRun(){updQuests();saveAll();renderQuests();}
-$('play').onclick=startRun;
-again.onclick=startRun;
-menuBtn.onclick=()=>{again.style.display='none';msg.style.display='none';revBtn.style.display='none';menuBtn.style.display='none';renderQuests();$('menu').style.display='flex';};
-revBtn.onclick=()=>{if(gifts<20)return;gifts-=20;R.revived++;saveAll();
-  obs=obs.filter(o=>o.z>0.5||o.type==='gift'); inv=2.5; dead=false; run=true;
-  again.style.display='none';msg.style.display='none';revBtn.style.display='none';menuBtn.style.display='none';};
-function crash(){
-  dead=true; run=false; endRun();
-  msg.textContent='CRASHED — '+(dist|0)+'m';
-  msg.style.display='block'; again.style.display='block'; menuBtn.style.display='block';
-  revBtn.style.display='block'; revBtn.disabled=gifts<20;
-  revBtn.textContent=gifts>=20?'Revive (20 🎁)':'Revive (20 🎁) — you have '+gifts;
-}
-
-function frame(){
-  if(run){
-    const s=sleds[sel];
-    if(keys['arrowleft']||keys['a']) px-=0.012*s.turn;
-    if(keys['arrowright']||keys['d']) px+=0.012*s.turn;
-    px=Math.max(-1,Math.min(1,px));
-    if(keys['arrowup']||keys[' ']) alt+=0.02*s.fly;
-    if(keys['arrowdown']) alt-=0.02*s.fly;
-    if(keys['w']) spd=Math.min(3,spd+0.015);
-    if(keys['s']) spd=Math.max(0.4,spd-0.015);
-    alt=Math.max(0,alt-0.004);           // thin air pulls you down
-    dist+=spd; inv=Math.max(0,inv-1/60);
-    if(alt>0.02) R.fly+=1/60;
-    R.top=Math.max(R.top,spd);
-    // spawn obstacles and gifts
-    if(Math.random()<0.035*spd) obs.push({z:1, x:(Math.random()*2-1), type:Math.random()<0.6?'tree':'rock'});
-    if(Math.random()<0.012*spd) obs.push({z:1, x:(Math.random()*1.8-0.9), type:'gift', h:Math.random()<0.3?0.45:0});
-    // move + collision
-    for(let i=obs.length-1;i>=0;i--){
-      const o=obs[i];
-      o.z-=0.008*spd;
-      if(o.z<0.06 && o.z>0){
-        if(o.type==='gift'){
-          if(Math.abs(o.x-px)<0.11 && Math.abs(alt-o.h)<0.25){gifts++;R.gifts++;obs.splice(i,1);beep(880+R.gifts%5*90);continue;}
-        } else if(alt<0.25 && Math.abs(o.x-px)<0.09 && inv<=0){
-          if(!(sel===3 && o.type==='rock')){ crash(); break; } // Tank ploughs rocks
-          obs.splice(i,1); continue;
-        }
-      }
-      if(o.z<=0){ if(o.type!=='gift') R.dodged++; obs.splice(i,1); }
-    }
-    if(t++%20===0) updQuests();
-    hud.textContent=`Sled: ${s.name}\nDistance: ${dist|0}m\nSpeed: ${spd.toFixed(1)}x\nAltitude: ${alt>0.02?Math.round(alt*100)+'cm (FLYING)':'ground'}`+(inv>0?'\nREVIVED — invincible':'');
-  }
-  $('gifts').textContent='🎁 '+gifts;
-  // draw
-  const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,alt>0.05?'#1a2b4a':'#79b8e6'); g.addColorStop(.45,'#dff1ff'); g.addColorStop(1,'#ffffff');
-  x.fillStyle=g; x.fillRect(0,0,W,H);
-  const hy=H*0.42;
-  // trees background
-  for(let i=0;i<40;i++){const tx=(i*97%W), ty=hy-14-(i*53%60);
-    x.fillStyle='#1c5636'; x.beginPath(); x.moveTo(tx,ty); x.lineTo(tx-12,ty+34); x.lineTo(tx+12,ty+34); x.fill();}
-  // track lines
-  x.strokeStyle='rgba(120,160,200,.35)'; x.lineWidth=2;
-  for(let i=-4;i<=4;i++){x.beginPath();x.moveTo(W/2+i*30,hy);x.lineTo(W/2+i*W/7,H);x.stroke();}
-  // obstacles (scale with z)
-  obs.slice().sort((a,b)=>b.z-a.z).forEach(o=>{
-    const sc=1-o.z, oy=hy+(H-hy)*sc*sc, ox=W/2+o.x*(W/6)*sc;
-    const sz=(o.type==='tree'?46:30)*sc+4;
-    if(o.type==='tree'){x.fillStyle='#1c5636';x.beginPath();x.moveTo(ox,oy-sz);x.lineTo(ox-sz/1.6,oy);x.lineTo(ox+sz/1.6,oy);x.fill();
-      x.fillStyle='#5a3a22';x.fillRect(ox-3,oy,6,8*sc+2);}
-    else if(o.type==='gift'){const gs=22*sc+4, gy=oy-gs-o.h*120*sc;
-      x.fillStyle='#e0303a';x.fillRect(ox-gs/2,gy,gs,gs);x.fillStyle='#ffd21a';x.fillRect(ox-gs/10,gy,gs/5,gs);x.fillRect(ox-gs/2,gy+gs*.4,gs,gs/5);
-      x.beginPath();x.ellipse(ox-gs/5,gy-gs/8,gs/5,gs/9,-.5,0,7);x.ellipse(ox+gs/5,gy-gs/8,gs/5,gs/9,.5,0,7);x.fill();}
-    else{x.fillStyle='#6d7480';x.beginPath();x.ellipse(ox,oy,sz/2,sz/3,0,0,7);x.fill();}
-  });
-  // sled
-  const s=sleds[sel], sy=H*0.82-alt*120, sx=W/2+px*(W/5);
-  x.save(); x.translate(sx,sy); if(inv>0&&(t>>3)%2) x.globalAlpha=.4;
-  x.fillStyle='#222'; x.fillRect(-s.w/2-8,s.h/2,s.w+16,6);
-  x.fillStyle=s.color; x.beginPath(); x.roundRect(-s.w/2,-s.h/2,s.w,s.h,s.h/2); x.fill();
-  x.fillStyle='rgba(255,255,255,.5)'; x.fillRect(-s.w/2+6,-s.h/2+3,s.w-12,3);
-  if(alt>0.05){x.fillStyle='rgba(127,212,255,.7)';x.beginPath();x.moveTo(-s.w/2,-6);x.lineTo(-s.w/2-24,-14);x.lineTo(-s.w/2-24,4);x.fill();
-    x.beginPath();x.moveTo(s.w/2,-6);x.lineTo(s.w/2+24,-14);x.lineTo(s.w/2+24,4);x.fill();}
-  x.restore();
-  requestAnimationFrame(frame);
-}
-let actx; function beep(f){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),gn=actx.createGain();o.frequency.value=f;gn.gain.setValueAtTime(.06,actx.currentTime);gn.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.15);o.connect(gn);gn.connect(actx.destination);o.start();o.stop(actx.currentTime+.16);}catch(e){}}
-frame();
-</script>
-</body>
-</html>
+ {id:'d500',txt:'Ride 500m in one run',kind:'run',key:'dist',goal:500,rw:5},
+ {id:'d1500',txt:'Ride 1,500m in one run',kind:'run',key:'dist',goal:1500,rw:12},
+ {id:'d3000',txt:'Ride 3,000m in one run',kind:'run',key:'dist',goal:3000,rw:25},
+ {id:'g10',txt:'Collect 10 gifts in one run',kind:'run',key:'gifts',goal:10,rw:8},
+ {id:'g25',txt:'Collect 25 gifts in one run',kind:'run',key:'gifts',goal:25,rw:20},
+ {id:'r3',txt:'Jump off 3 ramps in one run',kind:'run',key:'ramps',goal:3,rw:6},
+ {id:'r8',txt:'Jump off 8 ramps in one run',kind:'run',key:'ramps',goal:8,rw:15},
+ {id:'a10',txt:'Spend 10 seconds in the air in one run',kind:'run',key:'air',goal:10,rw:10},
+ {id:'j20',txt:'Jump 20 times in one run',kind:'run',key:'jumps',goal:20,rw:6},
+ {id:'o40',txt:'Pass 40 obstacles in one run',kind:'run',key:'dodged',goal:40,rw:10},
+ {id:'o100',txt:'Pass 100 obstacles in one run',kind:'run',key:'dodged',goal:100,rw:22},
+ {id:'td10k',txt:'Ride 10,000m in total',kind:'total',key:'dist',goal:10000,rw:30},
+ {id:'tg100',txt:'Collect 100 gifts in total',kind:'total',key:'gifts',goal:100,rw:30},
+ {id:'tr25',txt:'Jump off 25 ramps in total',kind:'total',key:'ramps',goal:25,rw:20},
+ {id:'wd',txt:'Ride 1,000m on the Wooden sled',kind:'run',key:'dist',goal:1000,rw:10,sled:1},
+ {id:'ig',txt:'Ride 1,000m on the Ice Glider',kind:'run',key:'dist',goal:1000,rw:12,sled:2},
+ {id:'rv',txt:'Revive once',kind:'run',key:'revived',goal:1,rw:5}];
+const qdef=q=>QPOOL.find(d=>d.id===q.id);
+let Q=LS.get('srQuests',[]);if(!Array.isArray(Q))Q=[];Q=Q.filter(q=>q&&qdef(q)).slice(0,3);
+function newQuest(){const used=Q.map(q=>q.id);const pool=QPOOL.filter(q=>!used.includes(q.id)&&(q.sled==null||owned.includes(q.sled)));const q=pool[R2(pool.length)]||QPOOL[0];return{id:q.id,p:0,done:false}}
+while(Q.length<3)Q.push(newQuest());
+let RS={dist:0,gifts:0,ramps:0,air:0,jumps:0,dodged:0,revived:0},qBase=Q.map(q=>q.p);
+function saveAll(){LS.set('srGifts',gifts);LS.set('srQuests',Q);LS.set('srBest',best);LS.set('srOwned',owned);LS.set('srSel',sel);LS.set('srCustom',custom)}
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',2600)}
+function updQuests(){Q.forEach((q,i)=>{if(q.done)return;const d=qdef(q);if(d.sled!=null&&d.sled!==sel)return;const v=RS[d.key];q.p=d.kind==='total'?qBase[i]+v:Math.max(q.p,v);
+  if(q.p>=d.goal){q.done=true;gifts+=d.rw;toast('Quest complete! +'+d.rw+' gifts');SND.quest();saveAll();updGifts()}})}
+function renderQuests(){$('qList').innerHTML=Q.map((q,i)=>{const d=qdef(q),pr=Math.min(1,q.p/d.goal);return `<div class="q ${q.done?'done':''}"><span style="width:50%">${q.done?'✔ ':''}${d.txt}</span><div class="bar"><i style="width:${pr*100}%"></i></div>${q.done?`<button class="btn s" data-i="${i}">NEW</button>`:`<small>+${d.rw} gifts</small>`}</div>`}).join('');
+  $('qList').querySelectorAll('button').forEach(b=>b.onclick=()=>{Q[+b.dataset.i]=newQuest();qBase=Q.map(q=>q.p);saveAll();renderQuests()})}
+function updGifts(){$('gn').textContent=gifts}
+// ---------- three ----------
+if(THREE.ColorManagement)THREE.ColorManagement.enabled=false;
+const REN=new THREE.WebGLRenderer({antialias:true});REN.setPixelRatio(Math.min(devicePixelRatio,1.5));REN.setSize(innerWidth,innerHeight);
+if('outputColorSpace' in REN)REN.outputColorSpace=THREE.LinearSRGBColorSpace;document.body.prepend(REN.domElement);
+const scene=new THREE.Scene(),SKY=0xcfe8ff;scene.background=new THREE.Color(SKY);scene.fog=new THREE.Fog(SKY,70,240);
+const cam=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,600);
+scene.add(new THREE.HemisphereLight(0xffffff,0x9fbfe6,.62*Math.PI));const sun=new THREE.DirectionalLight(0xfff6e8,.5*Math.PI);sun.position.set(-30,60,25);scene.add(sun);
+addEventListener('resize',()=>{REN.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
+// sky dome + mountains follow camera
+const skyG=new THREE.Group();scene.add(skyG);
+{const g=new THREE.SphereGeometry(500,24,12),p=g.attributes.position,c=[];for(let i=0;i<p.count;i++){const t=Math.max(0,p.getY(i)/500);const a=[.81,.91,1],b=[.33,.62,.93];c.push(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t)}g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));
+ skyG.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false})));
+ const mm=new THREE.MeshLambertMaterial({color:0xe8f2ff,fog:false,flatShading:true}),mm2=new THREE.MeshLambertMaterial({color:0xa9c4e4,fog:false,flatShading:true});
+ for(let i=0;i<16;i++){const a=-Math.PI/2+(i-7.5)*.16+rnd(-.04,.04),r=rnd(380,440),h=rnd(70,150),m=new THREE.Mesh(new THREE.ConeGeometry(rnd(60,110),h,6+R2(3)),i%3?mm:mm2);m.position.set(Math.cos(a)*r,h/2-60,Math.sin(a)*r);m.rotation.y=rnd(0,3);skyG.add(m)}}
+// terrain
+const SL=.3;
+function gh(x,z){const ax=Math.abs(x);return z*SL+Math.sin(z*.04)*2.2+Math.sin(z*.13+1.3)*.5+Math.sin(x*.21+z*.03)*.3+(ax>12?Math.pow(ax-12,1.35)*.45:0)}
+const CL=60,GW=120,chunks=new Map(),gmat=new THREE.MeshLambertMaterial({vertexColors:true});
+function mkChunk(i){const g=new THREE.PlaneGeometry(GW,CL,48,24);g.rotateX(-Math.PI/2);const p=g.attributes.position,zc=-(i+.5)*CL,col=[];
+  for(let k=0;k<p.count;k++){const x=p.getX(k),z=p.getZ(k)+zc;p.setY(k,gh(x,z));p.setZ(k,z);const n=(Math.sin(x*1.9+z*.7)*Math.sin(z*1.3-x*.4)*.5+.5)*.05,ax=Math.abs(x),tr=ax<12?1:ax<13?.97:.94;col.push((.92-n)*tr,(.95-n)*tr,1*tr)}
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();const m=new THREE.Mesh(g,gmat);scene.add(m);return m}
+function updChunks(pz){const ci=Math.floor(-pz/CL);for(let i=ci-1;i<=ci+4;i++)if(!chunks.has(i))chunks.set(i,mkChunk(i));for(const[i,m]of chunks)if(i<ci-1||i>ci+4){scene.remove(m);m.geometry.dispose();chunks.delete(i)}}
+// merged vertex-colour models
+const _c=new THREE.Color();
+function merge(parts){const pos=[],nor=[],col=[];for(const[g0,hex,t,r,s]of parts){const g=g0.index?g0.toNonIndexed():g0.clone();g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...(t||[0,0,0])),new THREE.Quaternion().setFromEuler(new THREE.Euler(...(r||[0,0,0]))),new THREE.Vector3(...(s||[1,1,1]))));_c.setHex(hex);
+  const P=g.attributes.position.array,N=g.attributes.normal.array;for(let i=0;i<P.length;i+=3){pos.push(P[i],P[i+1],P[i+2]);nor.push(N[i],N[i+1],N[i+2]);col.push(_c.r,_c.g,_c.b)}}
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));G.setAttribute('color',new THREE.Float32BufferAttribute(col,3));G.computeBoundingSphere();return G}
+const vmat=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true});
+const Cy=(a,b,h,s=8)=>new THREE.CylinderGeometry(a,b,h,s),Co=(r,h,s=8)=>new THREE.ConeGeometry(r,h,s),Bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d),Sp=(r,a=10,b=8)=>new THREE.SphereGeometry(r,a,b);
+const GEO={
+ tree:merge([[Cy(.25,.32,1.4,6),0x6b4424,[0,.7,0]],[Co(2,2.6),0x1d6a3a,[0,2.4,0]],[Co(1.6,2.3),0x217a42,[0,3.6,0]],[Co(1.1,2),0x27894a,[0,4.7,0]],
+   [Cy(1.05,1.5,.35,8),0xf4f9ff,[0,2.55,0]],[Cy(.68,1.05,.3,8),0xf4f9ff,[0,3.85,0]],[Co(.48,.75),0xffffff,[0,5.35,0]]]),
+ tree2:merge([[Cy(.22,.3,1.2,6),0x6b4424,[0,.6,0]],[Co(1.8,2.4),0xe9f3fb,[0,2.1,0]],[Co(1.45,2.1),0x2c7a4a,[0,3.1,0]],[Co(1.45,1.0),0xf4f9ff,[0,3.65,0]],[Co(1,1.9),0x32884f,[0,4.2,0]],[Co(.55,.9),0xffffff,[0,4.8,0]]]),
+ snowman:merge([[Sp(1,12,10),0xf8fbff,[0,.9,0]],[Sp(.7,12,10),0xf8fbff,[0,2.15,0]],[Sp(.48,12,10),0xf8fbff,[0,3.05,0]],[Co(.09,.5,6),0xff7a1a,[0,3.05,.65],[Math.PI/2,0,0]],
+   [Sp(.07,6,5),0x111111,[-.17,3.15,.42]],[Sp(.07,6,5),0x111111,[.17,3.15,.42]],[Sp(.07,6,5),0x111111,[0,2.4,.66]],[Sp(.07,6,5),0x111111,[0,2.1,.7]],
+   [Cy(.42,.42,.08,12),0x222222,[0,3.45,0]],[Cy(.3,.3,.5,12),0x222222,[0,3.72,0]],[Cy(.31,.31,.1,12),0xd8352c,[0,3.55,0]],
+   [new THREE.TorusGeometry(.5,.12,6,14),0xd8352c,[0,2.62,0],[Math.PI/2,0,0]],[Bx(.18,.55,.1),0xd8352c,[.3,2.35,.5],[0,0,.2]],
+   [Cy(.04,.05,1.1,5),0x5a3a1e,[-.95,2.4,0],[0,0,1.0]],[Cy(.04,.05,1.1,5),0x5a3a1e,[.95,2.4,0],[0,0,-1.0]]]),
+ rock:merge([[new THREE.DodecahedronGeometry(1.1,0),0x8792a2,[0,.45,0],[.3,.5,0],[1.3,.85,1.1]],[new THREE.DodecahedronGeometry(.8,0),0xf4f9ff,[0,.95,0],[.2,.9,.1],[1.25,.4,1.05]]]),
+ log:merge([[Cy(.42,.42,8,10),0x7a4e2a,[0,.42,0],[0,0,Math.PI/2]],[Cy(.43,.43,.05,10),0xd9b27a,[4,.42,0],[0,0,Math.PI/2]],[Cy(.43,.43,.05,10),0xd9b27a,[-4,.42,0],[0,0,Math.PI/2]],[Bx(7.6,.14,.6),0xf4f9ff,[0,.86,0]]]),
+ ramp:merge([[Bx(4.2,.25,5.4),0xc98a4a,[0,0,0]],[Bx(4.3,.27,.5),0xd8352c,[0,.01,-2.2]],[Bx(4.3,.27,.5),0xf4f9ff,[0,.01,-1.2]],[Bx(4.3,.27,.5),0xd8352c,[0,.01,-.2]],[Bx(.3,.5,5.4),0x8a5a2e,[-2.15,.1,0]],[Bx(.3,.5,5.4),0x8a5a2e,[2.15,.1,0]],[Bx(4.2,2.2,.25),0x8a5a2e,[0,-1.1,-2.6]]])};
+const GIFTC=[[0xe8343a,0xffd23a],[0x2f9e45,0xf4f4f4],[0x2f78e8,0xffd23a],[0x9b49d0,0x7fe0ff],[0xff8c1a,0xffffff]];
+const GIFT=GIFTC.map(([a,b])=>merge([[Bx(1,1,1),a,[0,0,0]],[Bx(1.04,1.04,.22),b,[0,0,0]],[Bx(.22,1.04,1.04),b,[0,0,0]],[new THREE.TorusGeometry(.2,.07,5,10),b,[-.18,.62,0],[0,0,.5]],[new THREE.TorusGeometry(.2,.07,5,10),b,[.18,.62,0],[0,0,-.5]]]));
+// ---------- player ----------
+const P=new THREE.Group();scene.add(P);const body=new THREE.Group();P.add(body);let rider,scarfT;
+function lam(c){return new THREE.MeshLambertMaterial({color:c,flatShading:true})}
+function box(par,w,h,d,c,x,y,z,rx=0,ry=0,rz=0){const m=new THREE.Mesh(Bx(w,h,d),typeof c=='object'?c:lam(c));m.position.set(x,y,z);m.rotation.set(rx,ry,rz);par.add(m);return m}
+function buildPlayer(){while(body.children.length)body.remove(body.children[0]);const S=SLEDS[sel],c=sc(sel),st=S.stripe;
+  box(body,1.15,.2,2.3,c,0,.32,0);box(body,1.15,.2,.75,c,0,.55,-1.35,.75);
+  if(st)for(let i=0;i<4;i++)box(body,1.17,.22,.18,st,0,.32,.8-i*.55);
+  if(S.n=='Wooden')for(let i=0;i<5;i++)box(body,1.17,.21,.04,'#7a4e26',0,.33,.9-i*.45);
+  if(S.n=='Golden'){box(body,1.19,.08,2.32,'#fff3a0',0,.43,0)}
+  const met='#39404c';for(const s of[-1,1]){box(body,.08,.08,2.5,met,s*.48,.08,0);box(body,.08,.08,.5,met,s*.48,.28,-1.42,-.9);box(body,.07,.25,.07,met,s*.48,.2,.6);box(body,.07,.25,.07,met,s*.48,.2,-.6)}
+  rider=new THREE.Group();body.add(rider);const jk='#2f7de1',pn='#24345e',skin='#f2c59b',hat='#d8352c';
+  box(rider,.72,.3,1.0,pn,0,.6,-.4);box(rider,.32,.3,.3,'#222',-.2,.62,-1.0);box(rider,.32,.3,.3,'#222',.2,.62,-1.0);
+  box(rider,.74,.85,.5,jk,0,1.02,.22,-.15);box(rider,.76,.12,.52,'#1f5fb8',0,.66,.25);
+  for(const s of[-1,1]){box(rider,.2,.2,.85,jk,s*.46,.98,-.18,.35);box(rider,.22,.22,.2,'#d8352c',s*.46,.78,-.6)}
+  const hd=new THREE.Mesh(Sp(.3,12,10),lam(skin));hd.position.set(0,1.68,.18);rider.add(hd);
+  const hm=new THREE.Mesh(new THREE.SphereGeometry(.31,12,8,0,Math.PI*2,0,Math.PI/2),lam(hat));hm.position.set(0,1.74,.18);rider.add(hm);
+  const band=new THREE.Mesh(Cy(.32,.32,.12,14),lam('#ffffff'));band.position.set(0,1.76,.18);rider.add(band);
+  const pom=new THREE.Mesh(Sp(.12,8,6),lam('#ffffff'));pom.position.set(0,2.08,.22);rider.add(pom);
+  box(rider,.66,.16,.46,'#ffd23a',0,1.42,.2);scarfT=box(rider,.18,.12,.6,'#ffd23a',.18,1.4,.55);
+  P.position.set(0,gh(0,0),0)}
+// ---------- snow ----------
+const SN=1400,snowG=new THREE.BufferGeometry(),snP=new Float32Array(SN*3);for(let i=0;i<SN;i++){snP[i*3]=rnd(-40,40);snP[i*3+1]=rnd(-10,30);snP[i*3+2]=rnd(-90,15)}
+snowG.setAttribute('position',new THREE.BufferAttribute(snP,3));const snow=new THREE.Points(snowG,new THREE.PointsMaterial({color:0xffffff,size:.22,transparent:true,opacity:.9}));scene.add(snow);
+const puffs=[];const puffM=new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:.9}),puffG=Sp(.25,6,5);
+function puff(x,y,z,n=10,sp=4){for(let i=0;i<n;i++){const m=new THREE.Mesh(puffG,puffM.clone());m.position.set(x+rnd(-.5,.5),y+rnd(0,.5),z+rnd(-.5,.5));scene.add(m);puffs.push({m,vx:rnd(-sp,sp),vy:rnd(1,sp*1.2),vz:rnd(-sp,sp),t:0})}}
+// ---------- sound ----------
+let AC=null,master,windG,windF;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:.9;master.connect(AC.destination);
+  const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const w=AC.createBufferSource();w.buffer=b;w.loop=true;windF=AC.createBiquadFilter();windF.type='bandpass';windF.frequency.value=500;windF.Q.value=.8;windG=AC.createGain();windG.gain.value=0;w.connect(windF);windF.connect(windG);windG.connect(master);w.start()}catch(e){}}if(AC&&AC.state=='suspended')AC.resume();return AC}
+function tone(f,d,type='sine',v=.15,f2,delay=0){const a=ac();if(!a)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.02)}
+function noise(d,v=.3,fq=800){const a=ac();if(!a)return;const b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(Math.random()*2-1)*(1-i/c.length);const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=fq;const g=a.createGain();g.gain.value=v;s.connect(f);f.connect(g);g.connect(master);s.start()}
+const SND={gift(){tone(1318,.12,'sine',.16);tone(1975,.2,'sine',.13,null,.07)},jump(){tone(260,.28,'triangle',.12,620)},ramp(){tone(200,.45,'sawtooth',.06,900);noise(.3,.12,1500)},land(){noise(.18,.25,500)},crash(){noise(.6,.6,700);tone(140,.5,'square',.08,50)},quest(){[784,988,1175,1568].forEach((f,i)=>tone(f,.2,'triangle',.12,null,i*.09))},click(){tone(660,.06,'square',.05)}};
+// music: gentle original bell loop
+const MEL=[0,4,7,12,7,4,2,7,0,4,9,12,11,7,4,2],SCL=[523.25,587.33,659.25,698.46,783.99,880,987.77,1046.5];let musT=0,musI=0;
+function music(dt){if(!AC||muted)return;musT-=dt;if(musT<=0){musT=.26;const n=MEL[musI%16];const f=523.25*Math.pow(2,n/12);tone(f,.5,'sine',.035);if(musI%4==0)tone(f/2,.9,'triangle',.03);musI++}}
+// ---------- game state ----------
+let state='menu',px=0,py=0,pz=0,vx=0,vy=0,spd=20,ground=true,objs=[],nextZ=-40,inv=0,crashT=0,keys={},jumpQ=false,tAll=0,menuA=0,shake=0,qT=0,runGifts=0,lastSteer=0;
+function clearWorld(){for(const o of objs)scene.remove(o.mesh);objs=[];for(const[i,m]of chunks){scene.remove(m);m.geometry.dispose()}chunks.clear()}
+function addObj(type,x,z,decor,opt={}){let mesh;const y=gh(x,z);
+  if(type=='gift'){mesh=new THREE.Mesh(GIFT[R2(GIFT.length)],vmat);mesh.scale.setScalar(.9)}else mesh=new THREE.Mesh(GEO[type],vmat);
+  const o={type,x,z,y,decor,mesh,r:1,h:1,...opt};mesh.position.set(x,y,z);
+  if(type=='tree'||type=='tree2'){const s=decor?rnd(.9,1.5):rnd(.9,1.15);mesh.scale.setScalar(s);mesh.rotation.y=rnd(0,6);o.r=.95*s;o.h=6*s}
+  else if(type=='snowman'){o.r=.9;o.h=3.3;mesh.rotation.y=rnd(-.4,.4)}
+  else if(type=='rock'){o.r=1.25;o.h=1.15;mesh.rotation.y=rnd(0,6)}
+  else if(type=='log'){o.h=.85;const s=(gh(x,z-1)-gh(x,z+1))/2;mesh.rotation.x=0;mesh.position.y=gh(x,z)-.05}
+  else if(type=='ramp'){const s=(gh(x,z-1)-gh(x,z+1))/2;mesh.rotation.x=Math.atan(s)+.42;mesh.position.y=y+1.05}
+  else if(type=='gift'){o.gy=(opt.air||0)+1;mesh.position.y=y+o.gy;mesh.rotation.y=rnd(0,6)}
+  scene.add(mesh);objs.push(o);return o}
+function freeX(xs,lo,hi,gap){for(let k=0;k<12;k++){const x=rnd(lo,hi);if(xs.every(v=>Math.abs(v-x)>gap))return x}return null}
+function spawnRow(z){
+  for(const s of[-1,1]){const n=2+R2(3);for(let k=0;k<n;k++)addObj(Math.random()<.55?'tree':'tree2',s*rnd(14,55),z+rnd(-6,6),true)}
+  const d=-pz,r=Math.random();
+  if(z>-60)return;
+  if(r<.09){const x=rnd(-8,8);addObj('ramp',x,z,false);const n=3+R2(3);for(let i=0;i<n;i++)addObj('gift',x,z-9-i*4.5,false,{air:3.2+Math.sin(i/(n-1)*Math.PI)*2.5});return}
+  if(r<.16&&d>300){const x=rnd(-7,7);addObj('log',x,z,false,{len:8});return}
+  const xs=[],n=1+(Math.random()<.45+d/5000?1:0)+(Math.random()<.15+d/4000?1:0)+(d>1500&&Math.random()<.3?1:0);
+  for(let i=0;i<n;i++){const x=freeX(xs,-11,11,3.6);if(x==null)break;xs.push(x);const t=Math.random();addObj(t<.48?'tree':t<.74?'snowman':'rock',x,z+rnd(-1.5,1.5),false)}
+  if(Math.random()<.4){const x=freeX(xs,-10,10,2.5);if(x!=null){const n=3+R2(3);for(let i=0;i<n;i++)addObj('gift',x,z-gap()/2+i*2.6-n,false,{air:0})}}}
+const gap=()=>Math.max(10,19-(-pz)/260);
+function resetRun(){clearWorld();px=0;pz=0;vx=0;vy=0;ground=true;py=gh(0,0);spd=20;inv=0;nextZ=-40;crashT=0;runGifts=0;
+  RS={dist:0,gifts:0,ramps:0,air:0,jumps:0,dodged:0,revived:0};Q.forEach(q=>{if(q.done)return;const d=qdef(q);if(d.kind!=='total')q.p=0});qBase=Q.map(q=>q.p);
+  buildPlayer();rider.rotation.set(0,0,0);rider.position.set(0,0,0);body.rotation.set(0,0,0);updChunks(pz);while(nextZ>pz-250){spawnRow(nextZ);nextZ-=gap()}}
+function show(id){for(const e of document.querySelectorAll('.ov'))e.classList.toggle('on',e.id==id);$('hud').style.display=state=='play'||state=='dead'||state=='pause'?'block':'none';$('touch').style.display=state=='play'?'block':'none';
+  $('modB').style.display=$('snd').style.display=id=='menu'?'block':'none'}
+function startRun(){ac();SND.click();resetRun();state='play';show(null);$('bestH').textContent='BEST '+best}
+function toMenu(){state='menu';resetRun();show('menu');updGifts()}
+function crash(){if(state!='play')return;state='dead';crashT=0;shake=.5;SND.crash();puff(px,py+.8,pz,22,6);
+  RS.dist=Math.floor(-pz);updQuests();const sc_=Math.floor(-pz);if(sc_>best){best=sc_}saveAll();
+  setTimeout(()=>{if(state!='dead')return;$('oScore').textContent=sc_;$('oBest').textContent='BEST '+best;$('oGifts').innerHTML='<span class="gi" style="transform:scale(.7)"></span> +'+runGifts;
+    const b=$('bRevive');b.disabled=gifts<20;show('overP')},1100)}
+function revive(){if(gifts<20||state!='dead')return;gifts-=20;RS.revived++;saveAll();updGifts();SND.quest();
+  for(const o of objs)if(!o.decor&&o.type!='gift'&&o.z<pz+6&&o.z>pz-45){scene.remove(o.mesh);o.dead=1}objs=objs.filter(o=>!o.dead);
+  rider.rotation.set(0,0,0);rider.position.set(0,0,0);body.rotation.set(0,0,0);vx=0;vy=0;ground=true;py=gh(px,pz);inv=2.5;state='play';show(null);updQuests()}
+$('bPlay').onclick=startRun;$('bAgain').onclick=startRun;$('bMenu').onclick=()=>{SND.click();toMenu()};$('bRevive').onclick=revive;
+$('bSleds').onclick=()=>{SND.click();renderSleds();show('sledsP')};$('bQuests').onclick=()=>{SND.click();renderQuests();show('questsP')};
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{SND.click();show('menu')});
+$('pauseB').onclick=()=>pause(true);$('bResume').onclick=()=>pause(false);$('bPMenu').onclick=()=>{SND.click();toMenu()};
+function pause(on){if(on&&state=='play'){state='pause';show('pauseP')}else if(!on&&state=='pause'){state='play';show(null)}}
+$('snd').onclick=()=>{muted=!muted;LS.set('srMute',muted);$('snd').textContent=muted?'♪̸':'♪';ac();if(master)master.gain.value=muted?0:.9};$('snd').textContent=muted?'♪̸':'♪';
+const modTxt=()=>$('modB').textContent='MOD: '+(MOD?'ON (↑ fly, W/S speed)':'OFF');modTxt();$('modB').onclick=()=>{MOD=!MOD;LS.set('srMod',MOD);modTxt();SND.click()};
+function sledSVG(i){const c=sc(i),S=SLEDS[i];let st='';if(S.stripe)for(let k=0;k<4;k++)st+=`<rect x="${30+k*20}" y="16" width="8" height="12" fill="${S.stripe}"/>`;
+  return `<svg width="130" height="46" viewBox="0 0 130 46"><path d="M14 16 Q4 16 8 8 L14 4" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="12" y="15" width="104" height="13" rx="6" fill="${c}"/>${st}<rect x="14" y="36" width="104" height="4" rx="2" fill="#39404c"/><path d="M14 38 Q4 38 6 30" stroke="#39404c" stroke-width="4" fill="none"/><rect x="34" y="27" width="4" height="10" fill="#39404c"/><rect x="92" y="27" width="4" height="10" fill="#39404c"/></svg>`}
+function renderSleds(){const L=$('sledList');L.innerHTML='';SLEDS.forEach((S,i)=>{const d=document.createElement('div');d.className='sl'+(i==sel?' sel':'');const own=owned.includes(i);
+  d.innerHTML=sledSVG(i)+`<div>${S.n}</div>`;
+  if(S.custom){const ds=document.createElement('div');ds.className='dots';COLS.forEach(c=>{const k=document.createElement('i');k.style.background=c;if(c==custom)k.style.boxShadow='0 0 0 3px #2378d6';k.onclick=()=>{custom=c;saveAll();if(sel==i)buildPlayer();renderSleds()};ds.appendChild(k)});d.appendChild(ds)}
+  const b=document.createElement('button');b.className='btn s'+(own?(i==sel?'':' b'):' y');b.innerHTML=own?(i==sel?'SELECTED':'SELECT'):`${S.cost} <span class="gi" style="transform:scale(.65)"></span>`;
+  if(!own&&gifts<S.cost)b.disabled=true;b.onclick=()=>{if(!own){if(gifts<S.cost)return;gifts-=S.cost;owned.push(i);SND.quest();updGifts()}else SND.click();sel=i;saveAll();buildPlayer();renderSleds()};d.appendChild(b);L.appendChild(d)})}
+// ---------- input ----------
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowleft','arrowright','arrowup','arrowdown',' '].includes(k))e.preventDefault();
+  if(!keys[k]&&(k==' '||(k=='arrowup'&&!MOD)||k=='w'&&!MOD))jumpQ=true;keys[k]=true;
+  if((k=='escape'||k=='p')){if(state=='play')pause(true);else if(state=='pause')pause(false)}
+  if(k==' '||k=='enter'){if(state=='menu'&&$('menu').classList.contains('on')&&k=='enter')startRun()}});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let tL=0,tR=0;const T=$('touch');
+function tz(e){tL=tR=0;for(const t of e.touches){if(t.clientY<innerHeight*.35)continue;if(t.clientX<innerWidth/2)tL=1;else tR=1}}
+T.addEventListener('touchstart',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.clientY<innerHeight*.35)jumpQ=true;if(e.touches.length>1)jumpQ=true;tz(e)},{passive:false});
+T.addEventListener('touchmove',e=>{e.preventDefault();tz(e)},{passive:false});T.addEventListener('touchend',e=>{tz(e)});
+addEventListener('blur',()=>{keys={};if(state=='play')pause(true)});
+// ---------- loop ----------
+const clock=new THREE.Clock();
+function step(dt){tAll+=dt;
+  if(state=='play'){const S=SLEDS[sel],d=-pz;
+    let base=Math.min(52,20+d*.011);if(MOD){if(keys['w'])step.mul=Math.min(1.8,(step.mul||1)+dt*.6);if(keys['s'])step.mul=Math.max(.5,(step.mul||1)-dt*.6)}else step.mul=1;spd=base*step.mul;
+    const dir=((keys['arrowright']||keys['d']||tR)?1:0)-((keys['arrowleft']||keys['a']||tL)?1:0);const tv=dir*(13+spd*.12)*S.turn;vx+=(tv-vx)*Math.min(1,dt*(ground?7:3.5));
+    px+=vx*dt;if(px>11.2){px=11.2;vx=Math.min(vx,0)}if(px<-11.2){px=-11.2;vx=Math.max(vx,0)}pz-=spd*dt;
+    const g=gh(px,pz);
+    if(ground){py=g;if(jumpQ){vy=9.5;ground=false;RS.jumps++;SND.jump();puff(px,py,pz+.8,6,2)}}
+    else{vy-=26*dt;if(MOD&&keys['arrowup']){vy=Math.max(vy,7);if(py-g>14)vy=Math.min(vy,0)}py+=vy*dt;RS.air+=dt;if(py<=g){py=g;if(vy<-12){SND.land();puff(px,py,pz,8,3)}vy=0;ground=true}}
+    if(MOD&&keys['arrowup']&&ground){ground=false;vy=7}
+    jumpQ=false;if(inv>0)inv-=dt;
+    const hgt=py-g;
+    for(const o of objs){if(o.decor||o.dead)continue;const dz=o.z-pz;
+      if(o.type=='gift'){if(Math.abs(dz)<1.4&&Math.abs(o.x-px)<1.45&&Math.abs((py+.9)-(o.y+o.gy))<1.9){o.dead=1;scene.remove(o.mesh);gifts++;runGifts++;RS.gifts++;SND.gift();updGifts();puff(o.x,o.y+o.gy,o.z,5,2)}continue}
+      if(o.type=='ramp'){if(Math.abs(o.x-px)<2.2&&dz<2.6&&dz>-2.6&&hgt<1.2&&!o.used){o.used=1;ground=false;vy=Math.max(vy,11.5+spd*.12);RS.ramps++;SND.ramp()}continue}
+      if(o.type=='log'){if(Math.abs(o.x-px)<o.len/2+.4&&Math.abs(dz)<.8&&hgt<o.h&&inv<=0){crash();break}}
+      else if(Math.abs(dz)<o.r+.55&&Math.abs(o.x-px)<o.r+.45&&hgt<o.h&&inv<=0){crash();break}
+      if(!o.passed&&dz>1.5){o.passed=1;RS.dodged++}}
+    if(state=='play'){for(const o of objs)if(o.z>pz+25&&!o.dead){scene.remove(o.mesh);o.dead=1}objs=objs.filter(o=>!o.dead);
+      while(nextZ>pz-250){spawnRow(nextZ);nextZ-=gap()}updChunks(pz);RS.dist=Math.floor(-pz);qT-=dt;if(qT<=0){qT=.4;updQuests()}
+      $('score').textContent=Math.floor(-pz);$('inv').style.display=inv>0?'block':'none'}
+    if(windG){windG.gain.value=.025+spd*.0018+(ground?0:.02);windF.frequency.value=380+spd*14}
+    const s=(gh(px,pz-1)-gh(px,pz+1))/2;P.position.set(px,py,pz);P.rotation.set(ground?Math.atan(s):Math.atan(s)+Math.max(-.35,Math.min(.35,vy*.025)),-vx*.012,0);body.rotation.z=-vx*.03;
+    rider.rotation.z=-vx*.02;if(scarfT)scarfT.rotation.y=Math.sin(tAll*22)*.35;P.visible=!(inv>0&&(tAll*10|0)%2);
+    if(ground&&Math.random()<spd*.015)puff(px+rnd(-.5,.5),py,pz+1.2,1,1.2);
+  } else if(state=='dead'){crashT+=dt;P.visible=true;if(crashT<1){rider.position.y+=dt*(4-crashT*9);rider.position.z-=dt*6;rider.rotation.x-=dt*9}if(windG)windG.gain.value*=.95}
+  else if(windG&&state!='pause')windG.gain.value=.012;
+  for(const o of objs)if(o.type=='gift'&&!o.dead){o.mesh.rotation.y+=dt*2;o.mesh.position.y=o.y+o.gy+Math.sin(tAll*3+o.z)*.15}
+  for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.t+=dt;p.vy-=9*dt;p.m.position.x+=p.vx*dt;p.m.position.y+=p.vy*dt;p.m.position.z+=p.vz*dt;p.m.material.opacity=Math.max(0,.9-p.t*1.3);p.m.scale.setScalar(1+p.t*2);if(p.t>.7){scene.remove(p.m);p.m.material.dispose();puffs.splice(i,1)}}
+  // camera
+  if(state=='menu'||$('sledsP').classList.contains('on')||$('questsP').classList.contains('on')){menuA+=dt*.25;const a=Math.sin(menuA)*.9+.5;cam.position.set(px+Math.sin(a)*6.5,py+2.6,pz+Math.cos(a)*6.5);cam.lookAt(px,py+1,pz);P.position.set(px,py,pz);const s=(gh(px,pz-1)-gh(px,pz+1))/2;P.rotation.set(Math.atan(s),0,0);P.visible=true}
+  else{const tx=px*.75,ty=py+3.3,tz=pz+7.4,k=1-Math.exp(-dt*7);cam.position.x+=(tx-cam.position.x)*k;cam.position.y+=(ty-cam.position.y)*Math.min(1,k*1.5);cam.position.z=tz;
+    if(shake>0){shake-=dt;cam.position.x+=rnd(-.3,.3)*shake;cam.position.y+=rnd(-.3,.3)*shake}cam.lookAt(px*.9,py+.9,pz-7)}
+  skyG.position.copy(cam.position);
+  const sp=snowG.attributes.position.array,cx=cam.position.x,cy=cam.position.y,cz=cam.position.z;for(let i=0;i<SN;i++){const j=i*3;sp[j+1]-=dt*(2.2+(i%5)*.3);sp[j]+=Math.sin(tAll+i)*dt*.4;
+    if(sp[j+1]<cy-12)sp[j+1]+=40;if(sp[j+1]>cy+30)sp[j+1]-=40;if(sp[j+2]>cz+12)sp[j+2]-=110;if(sp[j+2]<cz-98)sp[j+2]+=110;if(sp[j]>cx+40)sp[j]-=80;if(sp[j]<cx-40)sp[j]+=80}snowG.attributes.position.needsUpdate=true;
+  if(state!='pause')music(dt)}
+function loop(){requestAnimationFrame(loop);const dt=Math.min(.05,clock.getDelta());if(state!='pause')step(dt);REN.render(scene,cam)}
+resetRun();updGifts();show('menu');loop();
+window.SR={get st(){return{state,px,py,pz,spd,ground,gifts,inv,objs:objs.length,best}},startRun,crash,revive,toMenu,setGifts(v){gifts=v;saveAll();updGifts()},keys,objs:()=>objs,get RS(){return RS}};
+</script></body></html>
