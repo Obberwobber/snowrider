@@ -30,23 +30,43 @@
            padding:12px 34px; font-size:16px; font-weight:700; background:#7fd4ff; color:#06121f;
            border:none; border-radius:9px; cursor:pointer; }
   canvas { display:block; }
+  #quests { width:min(560px,92vw); background:#101c33; border:2px solid #2c4a77; border-radius:12px; padding:10px 14px; }
+  #quests h3 { font-size:14px; color:#7fd4ff; margin-bottom:6px; display:flex; justify-content:space-between; }
+  .q { display:flex; align-items:center; gap:10px; font-size:13px; margin:6px 0; }
+  .q .bar { flex:1; height:8px; background:#1e3050; border-radius:4px; overflow:hidden; }
+  .q .bar i { display:block; height:100%; background:#7fd4ff; }
+  .q.done .bar i { background:#37b06a; } .q small { color:#ffd21a; white-space:nowrap; }
+  #gifts { position:absolute; top:10px; right:14px; z-index:6; font-size:18px; font-weight:800; text-shadow:0 1px 3px #000; }
+  #revive { position:absolute; top:calc(50% + 56px); left:50%; transform:translateX(-50%); z-index:4; display:none;
+           padding:12px 30px; font-size:16px; font-weight:700; background:#ffd21a; color:#3a2a00; border:none; border-radius:9px; cursor:pointer; }
+  #revive:disabled { opacity:.45; cursor:default; }
+  #menuBtn { position:absolute; top:calc(50% + 112px); left:50%; transform:translateX(-50%); z-index:4; display:none;
+           padding:8px 22px; font-size:14px; background:#1e3050; color:#dff0ff; border:none; border-radius:8px; cursor:pointer; }
+  #toast { position:absolute; top:70px; left:50%; transform:translateX(-50%); z-index:7; background:#37b06a; color:#fff;
+           padding:10px 18px; border-radius:10px; font-weight:700; display:none; box-shadow:0 4px 14px #0008; }
+
 </style>
 </head>
 <body>
 <div id="menu">
   <h1>Snow Rider 3D <em>MOD</em></h1>
   <div class="sleds" id="sleds"></div>
+  <div id="quests"></div>
   <button id="play">Build &amp; Ride</button>
   <div class="keys">
     <kbd>←</kbd><kbd>→</kbd> steer &nbsp;·&nbsp; <kbd>↑</kbd>/<kbd>↓</kbd> fly up / down
     &nbsp;·&nbsp; <kbd>W</kbd> faster &nbsp;·&nbsp; <kbd>S</kbd> slower<br>
     Fly over obstacles — but the sky gets thin air and drags you back down.<br>
-    <b>MOD:</b> build your own sled below, each rides differently.
+    <b>MOD:</b> build your own sled below, each rides differently.<br>Collect 🎁 gifts to finish quests. Crashed? Revive for 20 🎁.
   </div>
 </div>
 <div id="hud"></div>
 <div id="msg"></div>
 <button id="again">Ride again</button>
+<button id="revive"></button>
+<button id="menuBtn">Main menu</button>
+<div id="gifts"></div>
+<div id="toast"></div>
 <canvas id="c"></canvas>
 <script>
 const sleds = [
@@ -81,47 +101,107 @@ const c=document.getElementById('c'), x=c.getContext('2d');
 const hud=document.getElementById('hud'), msg=document.getElementById('msg'), again=document.getElementById('again');
 let W,H; function rs(){W=c.width=innerWidth;H=c.height=innerHeight;} addEventListener('resize',rs); rs();
 
-let run=false, alt=0, spd=1, px=0, dist=0, dead=false, obs=[], t=0;
+let run=false, alt=0, spd=1, px=0, dist=0, dead=false, obs=[], t=0, inv=0;
 const keys={};
 addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const $=id=>document.getElementById(id), revBtn=$('revive'), menuBtn=$('menuBtn'), toast=$('toast');
+let gifts=+localStorage.srGifts||0;
+let R={gifts:0,fly:0,dodged:0,top:1,revived:0};
+// quests: run = progress counted in one ride, total = adds up over rides
+const QPOOL=[
+ {id:'d500',  txt:'Ride 500m in one run',             kind:'run',  key:'dist',   goal:500,  rw:5},
+ {id:'d1500', txt:'Ride 1,500m in one run',           kind:'run',  key:'dist',   goal:1500, rw:12},
+ {id:'d3000', txt:'Ride 3,000m in one run',           kind:'run',  key:'dist',   goal:3000, rw:25},
+ {id:'g10',   txt:'Collect 10 gifts in one run',      kind:'run',  key:'gifts',  goal:10,   rw:8},
+ {id:'g25',   txt:'Collect 25 gifts in one run',      kind:'run',  key:'gifts',  goal:25,   rw:20},
+ {id:'f10',   txt:'Fly for 10 seconds in one run',    kind:'run',  key:'fly',    goal:10,   rw:8},
+ {id:'f30',   txt:'Fly for 30 seconds in one run',    kind:'run',  key:'fly',    goal:30,   rw:18},
+ {id:'o40',   txt:'Dodge 40 trees and rocks in one run',kind:'run',key:'dodged', goal:40,   rw:10},
+ {id:'s25',   txt:'Reach 2.5x speed',                 kind:'run',  key:'top',    goal:2.5,  rw:6},
+ {id:'s3',    txt:'Reach max speed (3x)',             kind:'run',  key:'top',    goal:3,    rw:10},
+ {id:'td10k', txt:'Ride 10,000m in total',            kind:'total',key:'dist',   goal:10000,rw:30},
+ {id:'tg100', txt:'Collect 100 gifts in total',       kind:'total',key:'gifts',  goal:100,  rw:30},
+ {id:'rk',    txt:'Ride 800m with the Rocket Racer',  kind:'run',  key:'dist',   goal:800,  rw:10, sled:1},
+ {id:'sg',    txt:'Fly 15 seconds with the Sky Glider',kind:'run', key:'fly',    goal:15,   rw:10, sled:2},
+ {id:'tp',    txt:'Ride 1,000m with the Tank Plough', kind:'run',  key:'dist',   goal:1000, rw:12, sled:3},
+ {id:'rv',    txt:'Revive once',                      kind:'run',  key:'revived',goal:1,    rw:5},
+];
+let Q; try{Q=JSON.parse(localStorage.srQuests)}catch(e){} if(!Array.isArray(Q)||Q.length!==3) Q=[];
+function newQuest(){const used=Q.map(q=>q.id);const pool=QPOOL.filter(q=>!used.includes(q.id));const q=pool[Math.random()*pool.length|0];return {id:q.id,p:0,done:false};}
+while(Q.length<3) Q.push(newQuest());
+const qdef=q=>QPOOL.find(d=>d.id===q.id)||QPOOL[0];
+function saveAll(){localStorage.srGifts=gifts;localStorage.srQuests=JSON.stringify(Q);}
+function showToast(t){toast.textContent=t;toast.style.display='block';clearTimeout(showToast.h);showToast.h=setTimeout(()=>toast.style.display='none',2600);}
+function runVal(key){return key==='dist'?dist:R[key];}
+let qBase=Q.map(q=>q.p);
+function updQuests(){Q.forEach((q,i)=>{if(q.done)return;const d=qdef(q);if(d.sled!=null&&d.sled!==sel)return;
+  const v=d.kind==='total'?qBase[i]+runVal(d.key):runVal(d.key);
+  q.p=d.kind==='total'?v:Math.max(q.p,v);
+  if(q.p>=d.goal){q.done=true;gifts+=d.rw;showToast('Quest complete: '+d.txt+'  +'+d.rw+' 🎁');saveAll();}});}
+function renderQuests(){
+  $('quests').innerHTML='<h3><span>Quests</span><span>🎁 '+gifts+'</span></h3>'+Q.map((q,i)=>{const d=qdef(q);const pr=Math.min(1,q.p/d.goal);
+   return `<div class="q ${q.done?'done':''}"><span style="width:52%">${q.done?'✅ ':''}${d.txt}</span><div class="bar"><i style="width:${pr*100}%"></i></div>
+   ${q.done?`<button data-i="${i}" style="background:#37b06a;color:#fff;border:none;border-radius:6px;padding:3px 8px;cursor:pointer">New</button>`:`<small>+${d.rw} 🎁</small>`}</div>`}).join('');
+  $('quests').querySelectorAll('button').forEach(b=>b.onclick=()=>{Q[+b.dataset.i]=newQuest();saveAll();renderQuests();});
+}
+renderQuests();
 
-document.getElementById('play').onclick=()=>{
-  document.getElementById('menu').style.display='none';
-  run=true; dead=false; alt=0; spd=1; px=0; dist=0; obs=[]; t=0;
-};
-again.onclick=()=>{again.style.display='none';msg.style.display='none';run=true;dead=false;alt=0;spd=1;px=0;dist=0;obs=[];t=0;};
+function startRun(){
+  $('menu').style.display='none'; again.style.display='none'; msg.style.display='none'; revBtn.style.display='none'; menuBtn.style.display='none';
+  run=true; dead=false; alt=0; spd=1; px=0; dist=0; obs=[]; t=0; inv=0; R={gifts:0,fly:0,dodged:0,top:1,revived:0};
+  Q.forEach(q=>{if(q.done)return;const d=qdef(q);if(d.kind!=='total')q.p=0;}); qBase=Q.map(q=>q.p);
+}
+function endRun(){updQuests();saveAll();renderQuests();}
+$('play').onclick=startRun;
+again.onclick=startRun;
+menuBtn.onclick=()=>{again.style.display='none';msg.style.display='none';revBtn.style.display='none';menuBtn.style.display='none';renderQuests();$('menu').style.display='flex';};
+revBtn.onclick=()=>{if(gifts<20)return;gifts-=20;R.revived++;saveAll();
+  obs=obs.filter(o=>o.z>0.5||o.type==='gift'); inv=2.5; dead=false; run=true;
+  again.style.display='none';msg.style.display='none';revBtn.style.display='none';menuBtn.style.display='none';};
+function crash(){
+  dead=true; run=false; endRun();
+  msg.textContent='CRASHED — '+(dist|0)+'m';
+  msg.style.display='block'; again.style.display='block'; menuBtn.style.display='block';
+  revBtn.style.display='block'; revBtn.disabled=gifts<20;
+  revBtn.textContent=gifts>=20?'Revive (20 🎁)':'Revive (20 🎁) — you have '+gifts;
+}
 
 function frame(){
   if(run){
     const s=sleds[sel];
-    if(keys['arrowleft']) px-=0.012*s.turn;
-    if(keys['arrowright']) px+=0.012*s.turn;
+    if(keys['arrowleft']||keys['a']) px-=0.012*s.turn;
+    if(keys['arrowright']||keys['d']) px+=0.012*s.turn;
     px=Math.max(-1,Math.min(1,px));
-    if(keys['arrowup']) alt+=0.02*s.fly;
+    if(keys['arrowup']||keys[' ']) alt+=0.02*s.fly;
     if(keys['arrowdown']) alt-=0.02*s.fly;
     if(keys['w']) spd=Math.min(3,spd+0.015);
     if(keys['s']) spd=Math.max(0.4,spd-0.015);
     alt=Math.max(0,alt-0.004);           // thin air pulls you down
-    dist+=spd;
-    // spawn obstacles
+    dist+=spd; inv=Math.max(0,inv-1/60);
+    if(alt>0.02) R.fly+=1/60;
+    R.top=Math.max(R.top,spd);
+    // spawn obstacles and gifts
     if(Math.random()<0.035*spd) obs.push({z:1, x:(Math.random()*2-1), type:Math.random()<0.6?'tree':'rock'});
+    if(Math.random()<0.012*spd) obs.push({z:1, x:(Math.random()*1.8-0.9), type:'gift', h:Math.random()<0.3?0.45:0});
     // move + collision
     for(let i=obs.length-1;i>=0;i--){
-      obs[i].z-=0.008*spd;
-      if(obs[i].z<0.06 && obs[i].z>0){
-        if(alt<0.25 && Math.abs(obs[i].x-px)<0.09){
-          if(!(sel===3 && obs[i].type==='rock')){ // Tank ploughs rocks
-            dead=true; run=false;
-            msg.textContent='CRASHED — '+(dist|0)+'m';
-            msg.style.display='block'; again.style.display='block';
-          } else obs.splice(i,1);
+      const o=obs[i];
+      o.z-=0.008*spd;
+      if(o.z<0.06 && o.z>0){
+        if(o.type==='gift'){
+          if(Math.abs(o.x-px)<0.11 && Math.abs(alt-o.h)<0.25){gifts++;R.gifts++;obs.splice(i,1);beep(880+R.gifts%5*90);continue;}
+        } else if(alt<0.25 && Math.abs(o.x-px)<0.09 && inv<=0){
+          if(!(sel===3 && o.type==='rock')){ crash(); break; } // Tank ploughs rocks
+          obs.splice(i,1); continue;
         }
       }
-      if(obs[i].z<=0) obs.splice(i,1);
+      if(o.z<=0){ if(o.type!=='gift') R.dodged++; obs.splice(i,1); }
     }
-    hud.textContent=`Sled: ${s.name}\nDistance: ${dist|0}m\nSpeed: ${spd.toFixed(1)}x\nAltitude: ${alt>0.02?Math.round(alt*100)+'cm (FLYING)':'ground'}`;
+    if(t++%20===0) updQuests();
+    hud.textContent=`Sled: ${s.name}\nDistance: ${dist|0}m\nSpeed: ${spd.toFixed(1)}x\nAltitude: ${alt>0.02?Math.round(alt*100)+'cm (FLYING)':'ground'}`+(inv>0?'\nREVIVED — invincible':'');
   }
+  $('gifts').textContent='🎁 '+gifts;
   // draw
   const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,alt>0.05?'#1a2b4a':'#79b8e6'); g.addColorStop(.45,'#dff1ff'); g.addColorStop(1,'#ffffff');
   x.fillStyle=g; x.fillRect(0,0,W,H);
@@ -133,16 +213,19 @@ function frame(){
   x.strokeStyle='rgba(120,160,200,.35)'; x.lineWidth=2;
   for(let i=-4;i<=4;i++){x.beginPath();x.moveTo(W/2+i*30,hy);x.lineTo(W/2+i*W/7,H);x.stroke();}
   // obstacles (scale with z)
-  obs.forEach(o=>{
+  obs.slice().sort((a,b)=>b.z-a.z).forEach(o=>{
     const sc=1-o.z, oy=hy+(H-hy)*sc*sc, ox=W/2+o.x*(W/6)*sc;
     const sz=(o.type==='tree'?46:30)*sc+4;
     if(o.type==='tree'){x.fillStyle='#1c5636';x.beginPath();x.moveTo(ox,oy-sz);x.lineTo(ox-sz/1.6,oy);x.lineTo(ox+sz/1.6,oy);x.fill();
       x.fillStyle='#5a3a22';x.fillRect(ox-3,oy,6,8*sc+2);}
+    else if(o.type==='gift'){const gs=22*sc+4, gy=oy-gs-o.h*120*sc;
+      x.fillStyle='#e0303a';x.fillRect(ox-gs/2,gy,gs,gs);x.fillStyle='#ffd21a';x.fillRect(ox-gs/10,gy,gs/5,gs);x.fillRect(ox-gs/2,gy+gs*.4,gs,gs/5);
+      x.beginPath();x.ellipse(ox-gs/5,gy-gs/8,gs/5,gs/9,-.5,0,7);x.ellipse(ox+gs/5,gy-gs/8,gs/5,gs/9,.5,0,7);x.fill();}
     else{x.fillStyle='#6d7480';x.beginPath();x.ellipse(ox,oy,sz/2,sz/3,0,0,7);x.fill();}
   });
   // sled
   const s=sleds[sel], sy=H*0.82-alt*120, sx=W/2+px*(W/5);
-  x.save(); x.translate(sx,sy);
+  x.save(); x.translate(sx,sy); if(inv>0&&(t>>3)%2) x.globalAlpha=.4;
   x.fillStyle='#222'; x.fillRect(-s.w/2-8,s.h/2,s.w+16,6);
   x.fillStyle=s.color; x.beginPath(); x.roundRect(-s.w/2,-s.h/2,s.w,s.h,s.h/2); x.fill();
   x.fillStyle='rgba(255,255,255,.5)'; x.fillRect(-s.w/2+6,-s.h/2+3,s.w-12,3);
@@ -151,6 +234,7 @@ function frame(){
   x.restore();
   requestAnimationFrame(frame);
 }
+let actx; function beep(f){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),gn=actx.createGain();o.frequency.value=f;gn.gain.setValueAtTime(.06,actx.currentTime);gn.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.15);o.connect(gn);gn.connect(actx.destination);o.start();o.stop(actx.currentTime+.16);}catch(e){}}
 frame();
 </script>
 </body>
